@@ -26,6 +26,11 @@
     }
     .contact-form .field select option { color: #07141d; }
     .contact-form .form-whatsapp-note { margin-top: 14px; font-size: .85rem; opacity: .75; }
+    .contact-form .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .contact-form .form-status { margin-top: 14px; font-size: .95rem; min-height: 1.4em; }
+    .contact-form .form-status.is-success { color: #b2f0d4; }
+    .contact-form .form-status.is-error { color: #ffb4b4; }
+    .contact-form button[disabled] { opacity: .65; cursor: progress; }
   </style>
   <script src="script.js" defer></script>
   <script src="scene.js" defer></script>
@@ -135,11 +140,12 @@
         <p class="eyebrow"><span></span> Get in touch</p>
         <h2 id="contact-title">Book your free demo class</h2>
         <p>Share a few details and we’ll get back to you.</p>
-        <div class="direct-contact"><span>PREFER TO WRITE OR CALL?</span><a href="mailto:exorasolutions1@gmail.com">exorasolutions1@gmail.com</a><a href="tel:+919052326164">+91 90523 26164</a></div>
+        <div class="direct-contact"><span>PREFER TO WRITE OR CALL?</span><a href="mailto:exorasolutions1@gmail.com">exorasolutions1@gmail.com</a><a href="tel:+919052326164">+91 90523 26164</a><a href="https://wa.me/919052326164" target="_blank" rel="noopener">Chat on WhatsApp</a></div>
       </div>
 
       <form class="contact-form reveal" id="lead" autocomplete="on">
         <div class="form-heading"><h3>Contact us</h3></div>
+        <div class="hp-field" aria-hidden="true"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="career-contact-fields">
           <div class="field"><label for="lead-name">Your name *</label><input id="lead-name" name="name" type="text" autocomplete="name" minlength="2" placeholder="Your full name" required></div>
           <div class="field"><label for="lead-phone">Mobile number *</label><input id="lead-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 98765 43210" required></div>
@@ -159,8 +165,9 @@
             </select>
           </div>
         </div>
-        <div class="form-navigation"><button class="button button-primary" type="submit">Send on WhatsApp <span aria-hidden="true">↗</span></button></div>
-        <p class="form-disclosure form-whatsapp-note">This opens WhatsApp with your details filled in. Nothing is stored on this website.</p>
+        <div class="form-navigation"><button class="button button-primary" type="submit" data-submit>Send enquiry <span aria-hidden="true">↗</span></button></div>
+        <p class="form-status" id="lead-status" role="status" aria-live="polite"></p>
+        <p class="form-disclosure form-whatsapp-note">Your details go straight to our team. We’ll call or message you shortly.</p>
       </form>
     </div></section>
   </main>
@@ -171,19 +178,66 @@
   </div><div class="footer-bottom"><p>© <span data-year>2026</span> Exora Solutions. All rights reserved.</p></div></div></footer>
 
   <script>
-    // WhatsApp number: country code + number, no "+" or spaces
-    const WHATSAPP = "919052326164";
+    // Paste your Google Apps Script "Web app" URL here (see setup steps)
+    const LEADS_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
 
     document.querySelectorAll("[data-year]").forEach(function (el) {
       el.textContent = new Date().getFullYear();
     });
 
-    document.getElementById("lead").addEventListener("submit", function (e) {
-      e.preventDefault();
-      const f = new FormData(e.target);
-      const msg = "Hi Exora Solutions, I am " + f.get("name") + " (" + f.get("phone") + "). Program: " + f.get("program") + ". I would like: " + f.get("want") + ".";
-      window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
-    });
+    (function () {
+      const form = document.getElementById("lead");
+      const status = document.getElementById("lead-status");
+      const button = form.querySelector("[data-submit]");
+      let sending = false;
+
+      function show(msg, type) {
+        status.textContent = msg;
+        status.className = "form-status" + (type ? " is-" + type : "");
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (sending) return;
+
+        const f = new FormData(form);
+        const phoneDigits = String(f.get("phone") || "").replace(/\D/g, "");
+        if (phoneDigits.length < 10) {
+          show("Please enter a valid 10-digit mobile number.", "error");
+          return;
+        }
+        if (f.get("website")) { return; }              // spam trap
+        if (LEADS_URL.indexOf("PASTE_") === 0) {
+          show("Form is not connected yet. Please call us on +91 90523 26164.", "error");
+          return;
+        }
+
+        sending = true;
+        button.disabled = true;
+        show("Sending…", "");
+
+        const body = new URLSearchParams();
+        body.set("name", String(f.get("name")).trim());
+        body.set("phone", String(f.get("phone")).trim());
+        body.set("program", f.get("program"));
+        body.set("want", f.get("want"));
+        body.set("page", location.href);
+
+        // no-cors: the browser can't read the reply, but the data is delivered
+        fetch(LEADS_URL, { method: "POST", mode: "no-cors", body: body })
+          .then(function () {
+            form.reset();
+            show("Thank you! Your details have been sent. We’ll contact you shortly.", "success");
+          })
+          .catch(function () {
+            show("Something went wrong. Please call us on +91 90523 26164.", "error");
+          })
+          .finally(function () {
+            sending = false;
+            button.disabled = false;
+          });
+      });
+    })();
   </script>
 </body>
 </html>
