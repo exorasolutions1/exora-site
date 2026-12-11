@@ -1,4 +1,4 @@
-/* Avenor static site interactions. No data leaves the browser. */
+/* ExoraSolutions Careers — local interactions; answers never leave the browser automatically. */
 (() => {
   'use strict';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -18,11 +18,11 @@
     if (returnFocus) navToggle.focus();
   }
   navToggle?.addEventListener('click', () => {
-    const willOpen = navToggle.getAttribute('aria-expanded') !== 'true';
-    navToggle.setAttribute('aria-expanded', String(willOpen));
-    nav?.classList.toggle('is-open', willOpen);
-    header?.classList.toggle('menu-open', willOpen);
-    document.body.classList.toggle('nav-open', willOpen);
+    const open = navToggle.getAttribute('aria-expanded') !== 'true';
+    navToggle.setAttribute('aria-expanded', String(open));
+    nav?.classList.toggle('is-open', open);
+    header?.classList.toggle('menu-open', open);
+    document.body.classList.toggle('nav-open', open);
   });
   nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => closeNavigation()));
   document.addEventListener('keydown', event => {
@@ -37,259 +37,259 @@
   const revealItems = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window && !reduceMotion.matches) {
     document.documentElement.classList.add('reveal-enabled');
-    const revealObserver = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -35px' });
-    revealItems.forEach(item => revealObserver.observe(item));
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      }
+    }), { threshold: 0.08, rootMargin: '0px 0px -25px' });
+    revealItems.forEach(item => observer.observe(item));
   } else revealItems.forEach(item => item.classList.add('is-visible'));
 
   if ('IntersectionObserver' in window && nav) {
     const links = [...nav.querySelectorAll('a[href^="#"]')];
-    const sectionObserver = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        links.forEach(link => {
-          const active = link.getAttribute('href') === `#${entry.target.id}`;
-          link.classList.toggle('is-active', active);
-          if (active) link.setAttribute('aria-current', 'location');
-          else link.removeAttribute('aria-current');
-        });
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      links.forEach(link => {
+        const active = link.getAttribute('href') === `#${entry.target.id}`;
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
       });
-    }, { rootMargin: '-30% 0px -60%', threshold: 0 });
+    }), { rootMargin: '-30% 0px -60%', threshold: 0 });
     links.forEach(link => {
       const section = document.querySelector(link.getAttribute('href'));
-      if (section) sectionObserver.observe(section);
+      if (section) observer.observe(section);
     });
   }
-  // Local, deterministic recommendations; no quiz data is collected.
+
+  const faqItems = [...document.querySelectorAll('.faq-list details')];
+  faqItems.forEach(item => item.addEventListener('toggle', () => {
+    if (item.open) faqItems.forEach(other => { if (other !== item) other.open = false; });
+  }));
+
+  // Career-path recommendations are transparent rules, not an AI assessment.
   const finderOptions = [...document.querySelectorAll('[data-finder-option]')];
   const resultTitle = document.querySelector('[data-result-title]');
   const resultCopy = document.querySelector('[data-result-copy]');
   const resultNext = document.querySelector('[data-result-next]');
   const finderCta = document.querySelector('[data-finder-cta]');
-  const interestSelect = document.querySelector('[data-interest-select]');
   const recommendations = {
-    direction: { title: 'Digital strategy & transformation', copy: 'Align stakeholders around the highest-value opportunities, constraints and a realistic sequence of investment.', next: 'A focused discovery and prioritisation workshop.', interest: 'Digital strategy and transformation' },
-    systems: { title: 'Cloud & platform modernisation', copy: 'Identify the sources of operational friction and agree which systems to retain, improve, replace or retire.', next: 'A current-state architecture and modernisation assessment.', interest: 'Cloud and platform modernisation' },
-    intelligence: { title: 'Data & artificial intelligence', copy: 'Test whether the opportunity, data and operating conditions are strong enough to support a responsible, valuable use case.', next: 'A use-case, data-readiness and risk discovery session.', interest: 'Data and artificial intelligence' },
-    product: { title: 'Product & experience', copy: 'Validate the user problem and narrow the first release before committing to a full design and engineering programme.', next: 'A product discovery and rapid prototyping sprint.', interest: 'Product and experience' }
+    first: { title: 'First-job launch plan', copy: 'Choose realistic target roles, turn projects and education into evidence, and build a job-search routine you can sustain.', next: 'A direction and first-job readiness session.', goal: 'Land my first job', service: 'Career direction and role targeting' },
+    switch: { title: 'Career-switch strategy', copy: 'Position your transferable experience, identify the right companies and prepare a clear explanation for why you are moving.', next: 'A target-role and career-story review.', goal: 'Switch to a better company or role', service: 'Career switch and growth strategy' },
+    interviews: { title: 'Interview-to-offer review', copy: 'Find where your interview story loses impact, practise likely questions and get structured feedback on your answers.', next: 'A diagnostic mock interview and feedback session.', goal: 'Turn more interviews into offers', service: 'Interview preparation and mock practice' },
+    direction: { title: 'Career clarity session', copy: 'Map your strengths, interests and constraints to a focused set of roles before spending time on applications or courses.', next: 'A strengths, goals and target-role mapping session.', goal: 'Get clarity on my career direction', service: 'Career direction and role targeting' }
   };
   function selectRecommendation(key) {
-    const recommendation = recommendations[key];
-    if (!recommendation || !resultTitle || !resultCopy || !resultNext) return;
+    const item = recommendations[key];
+    if (!item) return;
     finderOptions.forEach(option => {
       const selected = option.dataset.finderOption === key;
       option.classList.toggle('is-selected', selected);
       option.setAttribute('aria-pressed', String(selected));
     });
-    resultTitle.textContent = recommendation.title;
-    resultCopy.textContent = recommendation.copy;
-    resultNext.textContent = recommendation.next;
-    if (finderCta) finderCta.dataset.serviceLink = recommendation.interest;
-    if (interestSelect) interestSelect.value = recommendation.interest;
-    document.querySelector('[data-finder-result]')?.classList.add('has-selection');
+    if (resultTitle) resultTitle.textContent = item.title;
+    if (resultCopy) resultCopy.textContent = item.copy;
+    if (resultNext) resultNext.textContent = item.next;
+    if (finderCta) {
+      finderCta.dataset.goalLink = item.goal;
+      finderCta.dataset.serviceLink = item.service;
+    }
   }
   finderOptions.forEach(option => option.addEventListener('click', () => selectRecommendation(option.dataset.finderOption)));
 
-  // Every service CTA preselects the relevant enquiry topic.
-  document.querySelectorAll('[data-service-link]').forEach(link => {
-    link.addEventListener('click', () => {
-      if (interestSelect) interestSelect.value = link.dataset.serviceLink;
-    });
-  });
-
-  // Native details are enhanced so only one FAQ is open at a time.
-  const faqItems = [...document.querySelectorAll('.faq-list details')];
-  faqItems.forEach(item => item.addEventListener('toggle', () => {
-    if (!item.open) return;
-    faqItems.forEach(other => { if (other !== item) other.open = false; });
-  }));
-
-  // Static enquiry: validate locally and open the visitor's email application.
-  // Replace this reserved demonstration address before deploying a real business site.
-  const CONTACT_EMAIL = 'hello@example.com';
-  const contactForm = document.querySelector('[data-contact-form]');
+  // Four-step career consultation form with conditional goals and answer review.
+  const careerForm = document.querySelector('[data-career-form]');
   const formStatus = document.querySelector('[data-form-status]');
-  contactForm?.addEventListener('submit', event => {
-    event.preventDefault();
-    if (!contactForm.reportValidity()) {
-      if (formStatus) formStatus.textContent = 'Please complete the required fields before continuing.';
-      return;
+  if (careerForm) {
+    const steps = [...careerForm.querySelectorAll('[data-form-step]')];
+    const backButton = careerForm.querySelector('[data-step-back]');
+    const nextButton = careerForm.querySelector('[data-step-next]');
+    const submitButton = careerForm.querySelector('[data-form-submit]');
+    const stepLabel = careerForm.querySelector('[data-step-label]');
+    const stepName = careerForm.querySelector('[data-step-name]');
+    const progressBar = careerForm.querySelector('[data-progress-bar]');
+    const announcement = careerForm.querySelector('[data-step-announcement]');
+    const goalChoices = [...careerForm.querySelectorAll('[data-goal-choice]')];
+    const serviceInput = careerForm.querySelector('[name="service"]');
+    const servicePrefill = careerForm.querySelector('[data-service-prefill]');
+    const stepNames = ['Your profile', 'Your goal', 'Your blockers', 'Your brief'];
+    let currentStep = 1;
+    let selectedService = '';
+
+    const selected = name => careerForm.querySelector(`[name="${name}"]:checked`);
+    const selectedProfile = () => selected('profile');
+    const selectedGoal = () => selected('goal');
+    const challenges = () => [...careerForm.querySelectorAll('[name="challenges"]:checked')];
+
+    function clearError(step = currentStep) {
+      const error = careerForm.querySelector(`[data-form-step="${step}"] [data-step-error]`);
+      if (error) error.textContent = '';
     }
-    const data = new FormData(contactForm);
-    const name = String(data.get('name') || '').trim();
-    const email = String(data.get('email') || '').trim();
-    const company = String(data.get('company') || '').trim();
-    const interest = String(data.get('interest') || 'General consultation').trim();
-    const message = String(data.get('message') || '').trim();
-    const subject = `Consultancy enquiry: ${interest} — ${name}`;
-    const body = [
-      `Name: ${name}`,
-      `Work email: ${email}`,
-      `Organisation: ${company || 'Not provided'}`,
-      `Area of interest: ${interest}`,
-      '',
-      'Challenge / context:',
-      message,
-      '',
-      'Prepared using the static Avenor demonstration website.'
-    ].join('\n');
-    if (formStatus) formStatus.textContent = 'Your email application should open now. Review the prepared message there and send it yourself; nothing has been submitted or stored by this website.';
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  });
-  contactForm?.addEventListener('input', () => {
-    if (formStatus?.textContent.startsWith('Please')) formStatus.textContent = '';
-  });
+    function showError(step, message) {
+      const error = careerForm.querySelector(`[data-form-step="${step}"] [data-step-error]`);
+      if (error) error.textContent = message;
+      steps[step - 1]?.focus();
+    }
+    function filterGoals() {
+      const profile = selectedProfile()?.dataset.profileKey;
+      goalChoices.forEach(choice => {
+        const allowed = !profile || choice.dataset.profiles.split(' ').includes(profile);
+        choice.hidden = !allowed;
+        const input = choice.querySelector('input');
+        if (!allowed && input.checked) input.checked = false;
+      });
+    }
+    function recommendedFocus() {
+      const primary = challenges()[0]?.dataset.key;
+      const focuses = {
+        'no-calls': 'Target-role alignment and resume/LinkedIn positioning',
+        'no-offers': 'Mock-interview diagnosis and structured answer practice',
+        unclear: 'Strengths, interests and target-role mapping',
+        story: 'Career narrative and evidence-based positioning',
+        skills: 'Skill-gap, project and portfolio roadmap',
+        confidence: 'Interview confidence and offer-conversation practice'
+      };
+      return focuses[primary] || selectedService || 'Career direction and a practical next-action plan';
+    }
+    function updateReview() {
+      const values = {
+        profile: selectedProfile()?.value || 'Not provided',
+        goal: selectedGoal()?.value || 'Not provided',
+        challenges: challenges().map(input => input.value).join(' + ') || 'Not provided',
+        focus: recommendedFocus()
+      };
+      Object.entries(values).forEach(([key, value]) => {
+        const node = careerForm.querySelector(`[data-review-${key}]`);
+        if (node) node.textContent = value;
+      });
+    }
+    function showStep(number, moveFocus = true) {
+      currentStep = Math.max(1, Math.min(4, number));
+      steps.forEach((step, index) => {
+        const active = index + 1 === currentStep;
+        step.hidden = !active;
+        step.classList.toggle('is-active', active);
+      });
+      if (currentStep === 2) filterGoals();
+      if (currentStep === 4) updateReview();
+      if (backButton) backButton.hidden = currentStep === 1;
+      if (nextButton) nextButton.hidden = currentStep === 4;
+      if (submitButton) submitButton.hidden = currentStep !== 4;
+      if (stepLabel) stepLabel.textContent = `Step ${currentStep} of 4`;
+      if (stepName) stepName.textContent = stepNames[currentStep - 1];
+      if (progressBar) progressBar.style.width = `${currentStep * 25}%`;
+      if (announcement) announcement.textContent = `Step ${currentStep} of 4: ${stepNames[currentStep - 1]}`;
+      clearError();
+      if (moveFocus) {
+        careerForm.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+        steps[currentStep - 1]?.focus({ preventScroll: true });
+      }
+    }
+    function validateStep(step) {
+      clearError(step);
+      if (step === 1 && !selectedProfile()) {
+        showError(step, 'Choose the career stage that fits you best to continue.');
+        return false;
+      }
+      if (step === 2 && !selectedGoal()) {
+        showError(step, 'Choose the goal you most want help with.');
+        return false;
+      }
+      if (step === 3 && (challenges().length < 1 || challenges().length > 2)) {
+        showError(step, 'Choose one or two challenges so we can prioritise your brief.');
+        return false;
+      }
+      return true;
+    }
 
-  // Dependency-free 3D network. Points are rotated in 3D and perspective-projected.
-  const canvas = document.querySelector('[data-network]');
-  const networkContainer = document.querySelector('[data-network-container]');
-  if (canvas && networkContainer) {
-    const context = canvas.getContext('2d');
-    if (context) {
-      let width = 0;
-      let height = 0;
-      let points = [];
-      let edges = [];
-      let animationFrame = null;
-      let running = false;
-      let inView = true;
-      const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+    nextButton?.addEventListener('click', () => { if (validateStep(currentStep)) showStep(currentStep + 1); });
+    backButton?.addEventListener('click', () => showStep(currentStep - 1));
+    careerForm.querySelectorAll('[data-edit-step]').forEach(button => button.addEventListener('click', () => showStep(Number(button.dataset.editStep))));
+    careerForm.querySelectorAll('[name="profile"]').forEach(input => input.addEventListener('change', () => { filterGoals(); clearError(1); }));
+    careerForm.querySelectorAll('[name="goal"]').forEach(input => input.addEventListener('change', () => clearError(2)));
+    careerForm.querySelectorAll('[name="challenges"]').forEach(input => input.addEventListener('change', () => {
+      if (challenges().length > 2) {
+        input.checked = false;
+        showError(3, 'Choose up to two challenges. Remove one before adding another.');
+      } else clearError(3);
+    }));
 
-      function buildNetwork() {
-        const count = width < 430 ? 64 : 88;
-        points = Array.from({ length: count }, (_, index) => {
-          const y = 1 - (index / (count - 1)) * 2;
-          const radius = Math.sqrt(1 - y * y);
-          const theta = Math.PI * (3 - Math.sqrt(5)) * index;
-          return { x: Math.cos(theta) * radius, y, z: Math.sin(theta) * radius, accent: index % 9 === 0 };
-        });
-        edges = [];
-        for (let a = 0; a < points.length; a += 1) {
-          for (let b = a + 1; b < points.length; b += 1) {
-            const dx = points[a].x - points[b].x;
-            const dy = points[a].y - points[b].y;
-            const dz = points[a].z - points[b].z;
-            if (dx * dx + dy * dy + dz * dz < 0.19 && edges.length < 360) edges.push([a, b]);
-          }
+    function prefillService(link) {
+      selectedService = link.dataset.serviceLink || '';
+      if (serviceInput) serviceInput.value = selectedService;
+      if (servicePrefill) {
+        servicePrefill.hidden = !selectedService;
+        servicePrefill.textContent = selectedService ? `Starting from: ${selectedService}. You can still shape the brief around your own situation.` : '';
+      }
+      const goal = link.dataset.goalLink;
+      if (goal) {
+        const goalInput = [...careerForm.querySelectorAll('[name="goal"]')].find(input => input.value === goal);
+        if (goalInput) goalInput.checked = true;
+      }
+    }
+    document.querySelectorAll('[data-service-link]').forEach(link => link.addEventListener('click', () => prefillService(link)));
+
+    careerForm.addEventListener('submit', event => {
+      event.preventDefault();
+      for (let step = 1; step <= 3; step += 1) {
+        if (!validateStep(step)) {
+          const message = careerForm.querySelector(`[data-form-step="${step}"] [data-step-error]`)?.textContent || '';
+          showStep(step);
+          showError(step, message);
+          return;
         }
       }
-
-      function resizeNetwork() {
-        const bounds = canvas.getBoundingClientRect();
-        width = Math.max(1, bounds.width);
-        height = Math.max(1, bounds.height);
-        const density = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(width * density);
-        canvas.height = Math.round(height * density);
-        context.setTransform(density, 0, 0, density, 0, 0);
-        buildNetwork();
-        renderNetwork(performance.now());
-      }
-
-      function renderNetwork(time) {
-        context.clearRect(0, 0, width, height);
-        pointer.x += (pointer.targetX - pointer.x) * 0.045;
-        pointer.y += (pointer.targetY - pointer.y) * 0.045;
-        const rotationY = (reduceMotion.matches ? 0.45 : time * 0.000075) + pointer.x * 0.5;
-        const rotationX = -0.19 + pointer.y * 0.3;
-        const cosY = Math.cos(rotationY);
-        const sinY = Math.sin(rotationY);
-        const cosX = Math.cos(rotationX);
-        const sinX = Math.sin(rotationX);
-        const scale = Math.min(width, height) * 0.35;
-        const centreX = width / 2;
-        const centreY = height / 2;
-        const projected = points.map(point => {
-          const x1 = point.x * cosY - point.z * sinY;
-          const z1 = point.x * sinY + point.z * cosY;
-          const y2 = point.y * cosX - z1 * sinX;
-          const z2 = point.y * sinX + z1 * cosX;
-          const perspective = 1 + z2 * 0.14;
-          return { x: centreX + x1 * scale * perspective, y: centreY + y2 * scale * perspective, z: z2, depth: (z2 + 1) / 2, accent: point.accent };
-        });
-
-        edges.forEach(([a, b]) => {
-          const start = projected[a];
-          const end = projected[b];
-          const depth = (start.depth + end.depth) / 2;
-          context.beginPath();
-          context.moveTo(start.x, start.y);
-          context.lineTo(end.x, end.y);
-          context.strokeStyle = `rgba(137, 225, 202, ${0.025 + depth * 0.19})`;
-          context.lineWidth = 0.35 + depth * 0.65;
-          context.stroke();
-        });
-
-        projected.sort((a, b) => a.z - b.z).forEach(point => {
-          const radius = 0.65 + point.depth * 1.45 + (point.accent ? 0.8 : 0);
-          context.beginPath();
-          context.arc(point.x, point.y, radius, 0, Math.PI * 2);
-          context.fillStyle = point.accent
-            ? `rgba(134, 200, 239, ${0.3 + point.depth * 0.7})`
-            : `rgba(174, 246, 215, ${0.16 + point.depth * 0.75})`;
-          context.fill();
-          if (point.accent && point.depth > 0.55) {
-            context.beginPath();
-            context.arc(point.x, point.y, radius + 4, 0, Math.PI * 2);
-            context.strokeStyle = `rgba(134, 200, 239, ${(point.depth - 0.5) * 0.22})`;
-            context.lineWidth = 1;
-            context.stroke();
-          }
-        });
-      }
-
-      function frame(time) {
-        renderNetwork(time);
-        animationFrame = running ? window.requestAnimationFrame(frame) : null;
-      }
-      function startNetwork() {
-        if (running || reduceMotion.matches || !inView || document.hidden) return;
-        running = true;
-        animationFrame = window.requestAnimationFrame(frame);
-      }
-      function stopNetwork() {
-        running = false;
-        if (animationFrame !== null) window.cancelAnimationFrame(animationFrame);
-        animationFrame = null;
-      }
-
-      networkContainer.addEventListener('pointermove', event => {
-        if (reduceMotion.matches || event.pointerType === 'touch') return;
-        const bounds = networkContainer.getBoundingClientRect();
-        pointer.targetX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
-        pointer.targetY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
-      });
-      networkContainer.addEventListener('pointerleave', () => {
-        pointer.targetX = 0;
-        pointer.targetY = 0;
-      });
-      if ('ResizeObserver' in window) new ResizeObserver(resizeNetwork).observe(canvas);
-      else window.addEventListener('resize', resizeNetwork);
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(entries => {
-          inView = entries[0]?.isIntersecting ?? true;
-          if (inView) startNetwork(); else stopNetwork();
-        }, { rootMargin: '100px' }).observe(networkContainer);
-      }
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) stopNetwork(); else startNetwork();
-      });
-      reduceMotion.addEventListener('change', () => {
-        stopNetwork();
-        pointer.x = pointer.y = pointer.targetX = pointer.targetY = 0;
-        renderNetwork(0);
-        startNetwork();
-      });
-      window.addEventListener('pagehide', stopNetwork);
-      window.addEventListener('pageshow', startNetwork);
-      resizeNetwork();
-      startNetwork();
-    }
+      showStep(4, false);
+      if (!careerForm.reportValidity()) return;
+      const data = new FormData(careerForm);
+      const name = String(data.get('name') || '').trim();
+      const email = String(data.get('email') || '').trim();
+      const targetRole = String(data.get('targetRole') || '').trim();
+      const context = String(data.get('context') || '').trim();
+      const profile = String(data.get('profile') || 'Not provided');
+      const goal = String(data.get('goal') || 'Not provided');
+      const blockers = data.getAll('challenges').join(' + ');
+      const subject = `Career consultation: ${goal} — ${name}`;
+      const body = [
+        'CAREER CONSULTATION BRIEF', '',
+        `Name: ${name}`, `Email: ${email}`, `Career stage: ${profile}`,
+        `Primary goal: ${goal}`, `Target role: ${targetRole}`,
+        `Current blockers: ${blockers}`, `Starting service: ${selectedService || 'Not specified'}`,
+        `Suggested discussion focus: ${recommendedFocus()}`, '',
+        'Additional context:', context || 'Not provided', '',
+        'Prepared using the static ExoraSolutions Careers demonstration website.'
+      ].join('\n');
+      if (formStatus) formStatus.textContent = 'Your email application should open with your career brief. Review and send it yourself; this website has not submitted or stored your answers.';
+      window.location.href = `mailto:hello@example.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    });
+    careerForm.addEventListener('input', () => { if (formStatus) formStatus.textContent = ''; });
+    showStep(1, false);
   }
+
+  // Goal controls update both the HTML destination and the 3D scene palette.
+  const sceneState = { goal: 'first' };
+  const sceneGoals = {
+    first: { title: 'Your first offer', caption: 'Direction · Portfolio · Interviews' },
+    switch: { title: 'Your next company', caption: 'Positioning · Story · Negotiation' },
+    growth: { title: 'Your bigger role', caption: 'Leadership · Visibility · Growth' }
+  };
+  const networkContainer = document.querySelector('[data-network-container]');
+  document.querySelectorAll('[data-scene-goal]').forEach(button => button.addEventListener('click', () => {
+    const goal = button.dataset.sceneGoal;
+    const content = sceneGoals[goal];
+    if (!content) return;
+    sceneState.goal = goal;
+    document.querySelectorAll('[data-scene-goal]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    if (networkContainer) {
+      networkContainer.dataset.activeGoal = goal;
+      networkContainer.dispatchEvent(new CustomEvent('careergoalchange'));
+    }
+    const title = document.querySelector('[data-hero-goal]');
+    const caption = document.querySelector('[data-hero-caption]');
+    if (title) title.textContent = content.title;
+    if (caption) caption.textContent = content.caption;
+  }));
+
+  // The dependency-free career-bridge diorama is implemented in scene.js.
 })();
